@@ -4,7 +4,7 @@ import { Send, Leaf, Loader } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { saveChatMessage, getChatHistory, getUserProfile, getTodayLogs } from '../lib/storage'
 
-const API = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
+const API = import.meta.env.VITE_BACKEND_URL || ''
 
 const quickReplies = [
   'What should I eat for dinner?',

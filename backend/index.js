@@ -1,40 +1,27 @@
 require('dotenv').config()
 const express   = require('express')
 const cors      = require('cors')
+const path      = require('path')
 const rateLimit = require('express-rate-limit')
 
 const app = express()
 
-// ─── CORS ─────────────────────────────────────────────────
+// ─── CORS (only needed for local dev) ─────────────────────
 app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'http://localhost:5174',
-    'http://localhost:3000',
-    process.env.FRONTEND_URL,
-  ].filter(Boolean),
+  origin: ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:3000'],
 }))
 
 app.use(express.json({ limit: '1mb' }))
 
 // ─── Rate Limiting ────────────────────────────────────────
-const apiLimiter = rateLimit({
-  windowMs: 60 * 1000,   // 1 minute
-  max: 60,
-  message: { error: 'Too many requests, please slow down.' },
-})
-
-const chatLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 20,               // stricter for Gemini calls
-  message: { error: 'Chat rate limit reached. Please wait a moment.' },
-})
+const apiLimiter  = rateLimit({ windowMs: 60000, max: 60,  message: { error: 'Too many requests.' } })
+const chatLimiter = rateLimit({ windowMs: 60000, max: 20,  message: { error: 'Chat rate limit reached.' } })
 
 app.use('/api/', apiLimiter)
-app.use('/api/chat', chatLimiter)
+app.use('/api/chat',            chatLimiter)
 app.use('/api/recommendations', chatLimiter)
 
-// ─── Routes ───────────────────────────────────────────────
+// ─── API Routes ───────────────────────────────────────────
 app.use('/api/chat',            require('./routes/chat'))
 app.use('/api/nutrition',       require('./routes/nutrition'))
 app.use('/api/vision',          require('./routes/vision'))
@@ -44,16 +31,18 @@ app.use('/api/recommendations', require('./routes/recommendations'))
 // ─── Health check ─────────────────────────────────────────
 app.get('/health', (_, res) => res.json({
   status: 'ok',
-  services: {
-    gemini:   !!process.env.GEMINI_API_KEY,
-    usda:     !!process.env.USDA_API_KEY,
-    firebase: !!process.env.GOOGLE_APPLICATION_CREDENTIALS,
-    nlpKey:   !!process.env.GOOGLE_NLP_API_KEY,
-  },
+  gemini: !!process.env.GEMINI_API_KEY,
+  usda:   !!process.env.USDA_API_KEY,
 }))
 
-// ─── 404 handler ──────────────────────────────────────────
-app.use((req, res) => res.status(404).json({ error: `Route ${req.path} not found` }))
+// ─── Serve React frontend (production) ────────────────────
+const frontendDist = path.join(__dirname, 'public')
+app.use(express.static(frontendDist))
+
+// React Router — send all non-API routes to index.html
+app.get('/{*path}', (req, res) => {
+  res.sendFile(path.join(frontendDist, 'index.html'))
+})
 
 // ─── Global error handler ─────────────────────────────────
 app.use((err, req, res, next) => {
@@ -61,5 +50,5 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' })
 })
 
-const PORT = process.env.PORT || 5000
-app.listen(PORT, () => console.log(`Backend running on http://localhost:${PORT}`))
+const PORT = process.env.PORT || 8080
+app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`))

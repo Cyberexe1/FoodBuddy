@@ -26,11 +26,11 @@ export default function Dashboard() {
           setTips(r.tips)
         } else if (l?.length > 0) {
           try {
-            const API = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
+            const API = import.meta.env.VITE_BACKEND_URL || ''
             const res = await fetch(`${API}/api/recommendations`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ userId: user.uid }),
+              body: JSON.stringify({ profile: p, logs: l }),
             })
             const rec = await res.json()
             setTips(rec?.tips || ["Keep logging meals to get personalized insights."])

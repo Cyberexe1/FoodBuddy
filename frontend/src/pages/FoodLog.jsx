@@ -4,7 +4,7 @@ import { Camera, Type, Search, Trash2, Plus, Loader } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { addFoodLog, getTodayLogs, deleteFoodLog } from '../lib/storage'
 
-const API = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'
+const API = import.meta.env.VITE_BACKEND_URL || ''
 
 export default function FoodLog() {
   const { user } = useAuth()
